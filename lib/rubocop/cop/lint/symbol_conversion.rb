@@ -80,7 +80,7 @@ module RuboCop
 
           if node.receiver.type?(:str, :sym)
             register_offense(node, correction: node.receiver.value.to_sym.inspect)
-          elsif node.receiver.dstr_type?
+          elsif node.receiver.dstr_type? && !node.receiver.heredoc?
             register_offense(node, correction: ":\"#{node.receiver.value.to_sym}\"")
           end
         end
