@@ -1,0 +1,1 @@
+* [#15257](https://github.com/rubocop/rubocop/issues/15257): Fix a false negative for `Lint/ToEnumArguments` when the enumerator is created with an extra keyword argument that the method does not accept (e.g. `def foo(x:); to_enum(__callee__, x: x, y: 1); end`). ([@abdu4188][])
