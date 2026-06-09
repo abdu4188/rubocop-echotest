@@ -73,6 +73,32 @@ RSpec.describe RuboCop::Cop::Lint::ToEnumArguments, :config do
     RUBY
   end
 
+  it 'registers an offense when an extra keyword argument is passed' do
+    expect_offense(<<~RUBY)
+      def foo(x:)
+        to_enum(__callee__, x: x, y: 1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Ensure you correctly provided all the arguments.
+      end
+    RUBY
+  end
+
+  it 'registers an offense when an extra keyword argument is passed alongside optional keyword args' do
+    expect_offense(<<~RUBY)
+      def m(required:, optional: true)
+        return to_enum(:m, required: required, optional: optional, extra: 1) unless block_given?
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Ensure you correctly provided all the arguments.
+      end
+    RUBY
+  end
+
+  it 'does not register an offense when extra keyword arguments are absorbed by a keyword splat' do
+    expect_no_offenses(<<~RUBY)
+      def foo(x:, **kwargs)
+        to_enum(__callee__, x: x, y: 1)
+      end
+    RUBY
+  end
+
   it 'does not register an offense when not inside method definition' do
     expect_no_offenses(<<~RUBY)
       to_enum(:m)

@@ -50,7 +50,8 @@ module RuboCop
 
           enum_conversion_call?(node) do |method_node, arguments|
             next if !method_name?(method_node, def_node.method_name) ||
-                    arguments_match?(arguments, def_node)
+                    (arguments_match?(arguments, def_node) &&
+                     !extra_keyword_arguments?(arguments, def_node))
 
             add_offense(node)
           end
@@ -70,6 +71,31 @@ module RuboCop
 
             send_arg && argument_match?(send_arg, def_arg)
           end
+        end
+
+        # When the method does not accept a keyword splat (`**kwargs`), any
+        # keyword passed to the enumerator that is not declared by the method
+        # would raise `ArgumentError` (`unknown keyword`) at runtime, so it
+        # should be reported as an offense.
+        def extra_keyword_arguments?(arguments, def_node)
+          return false if def_node.arguments.any?(&:kwrestarg_type?)
+
+          accepted = accepted_keyword_names(def_node)
+
+          arguments.any? do |send_arg|
+            next false unless send_arg.hash_type?
+
+            send_arg.pairs.any? do |pair|
+              key = pair.key
+              key.sym_type? && !accepted.include?(key.value)
+            end
+          end
+        end
+
+        def accepted_keyword_names(def_node)
+          def_node.arguments.select do |def_arg|
+            def_arg.kwarg_type? || def_arg.kwoptarg_type?
+          end.map { |def_arg| def_arg.children[0] }
         end
 
         # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength
